@@ -1,0 +1,6 @@
+node_modules/
+dist/
+# 대전 기록(플레이어 이름 포함) — 공개하지 않는다
+history.json
+data/
+*.log
