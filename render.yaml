@@ -1,0 +1,14 @@
+# Render Blueprint — 대시보드에서 New > Blueprint로 이 저장소를 고르면 아래 설정으로 서버가 만들어진다.
+# 무료 플랜: 15분간 접속이 없으면 잠들고(다시 깨는 데 약 1분), 디스크가 없어 재시작·재배포 때 대전 기록이 지워진다.
+services:
+  - type: web
+    name: frontier-six
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

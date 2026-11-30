@@ -263,3 +263,17 @@ test('3라운드 진행 → 누적 점수 → 대전 기록 저장 → 새 경�
     assert.equal(data.stats.length, 2);
     assert.equal(data.stats.reduce((s, x) => s + x.games, 0), 2);
   }));
+
+test('방 개수 상한: 새 방은 거부하고 기존 방 입장은 허용', () =>
+  withServer({ maxRooms: 1 }, async (srv, mk) => {
+    const a = await mk();
+    a.send({ type: 'join', room: 'R1', name: 'A', token: 'token-aaaaaaaa' });
+    assert.notEqual((await a.next()).type, 'error');
+    const b = await mk();
+    b.send({ type: 'join', room: 'R2', name: 'B', token: 'token-bbbbbbbb' });
+    assert.match((await b.next()).message, /게임이 너무 많습니다/);
+    b.send({ type: 'join', solo: true, level: 'easy', name: 'B', token: 'token-bbbbbbbb' });
+    assert.match((await b.next()).message, /게임이 너무 많습니다/);
+    b.send({ type: 'join', room: 'R1', name: 'B', token: 'token-bbbbbbbb' });
+    assert.notEqual((await b.next()).type, 'error');
+  }));

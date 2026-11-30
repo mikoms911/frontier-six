@@ -22,12 +22,15 @@ const MIME = {
 const ROOM_TTL_MS = 10 * 60 * 1000; // 두 명 모두 나간 뒤 방 보존 시간
 const SOLO_ROOM_TTL_MS = 24 * 60 * 60 * 1000; // 혼자 하기 방은 나중에 이어 하도록 하루 보존 (서버를 끄면 사라짐)
 const HEARTBEAT_MS = 30 * 1000;
+const MAX_ROOMS = 300; // 공개 서버에서 방을 끝없이 만들어 메모리를 채우지 못하도록 두는 상한
+const FULL_MESSAGE = '지금은 서버에 게임이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
 const UNDO_GRACE_MS = 500; // 클라이언트 표시 시간 안에 누른 무르기가 네트워크 지연으로 거부되지 않도록 주는 여유
 
 // options.gameOptions: rules.createGame에 넘길 옵션 (테스트에서 deckLimit 등)
 // options.botDelayMs: 컴퓨터가 한 동작(내기/뽑기)마다 기다리는 시간 — 사람이 따라볼 수 있도록
 // options.undoWindowMs: 카드를 낸 뒤 무를 수 있는 시간 (라운드당 1번, 뽑기 전까지)
-function startServer({ port = 3000, historyFile = DEFAULT_HISTORY_FILE, gameOptions = {}, botDelayMs = 700, undoWindowMs = 3000 } = {}) {
+// options.maxRooms: 동시에 유지할 방 개수 상한 (넘으면 새 방을 만들지 않는다)
+function startServer({ port = 3000, historyFile = DEFAULT_HISTORY_FILE, gameOptions = {}, botDelayMs = 700, undoWindowMs = 3000, maxRooms = MAX_ROOMS } = {}) {
   const history = createHistory(historyFile);
   // code → { seats:[seat|null,seat|null], match, game, ready:Set, nextStartSeat, timer, botSeat, botTimer, undo, undoUsed }
   // undo = { seat, snap(내기 직전 game 복사본), until } | null, undoUsed = [bool, bool] (이번 라운드에 썼는지)
@@ -165,6 +168,7 @@ function startServer({ port = 3000, historyFile = DEFAULT_HISTORY_FILE, gameOpti
   // 혼자 하기: 서버가 방 코드를 만들고 1번 좌석에 봇을 앉힌다. 이후 재접속은 일반 join(방 코드+토큰)으로.
   function createSoloRoom(ws, name, token, level) {
     if (!ai.LEVELS.includes(level)) return send(ws, { type: 'error', message: '알 수 없는 난이도입니다.' });
+    if (rooms.size >= maxRooms) return send(ws, { type: 'error', message: FULL_MESSAGE });
     const code = newSoloCode((c) => rooms.has(c));
     const room = {
       seats: [{ token, name, ws }, { token: null, name: BOT_NAMES[level], ws: null, bot: level }],
@@ -195,6 +199,7 @@ function startServer({ port = 3000, historyFile = DEFAULT_HISTORY_FILE, gameOpti
       return send(ws, { type: 'error', message: '방 코드는 영문/숫자 1~12자입니다.' });
     }
     if (!room) {
+      if (rooms.size >= maxRooms) return send(ws, { type: 'error', message: FULL_MESSAGE });
       room = {
         seats: [null, null], match: null, game: null, ready: new Set(), nextStartSeat: 0, timer: null, botSeat: null, botTimer: null,
         undo: null, undoUsed: [false, false],
