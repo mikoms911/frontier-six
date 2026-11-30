@@ -44,7 +44,7 @@ button:disabled { opacity: .6; cursor: default; }
 #lobby h1 { margin: 0; font-size: 2.2rem; color: var(--accent); }
 .sub { color: var(--muted); margin-bottom: 24px; }
 #join-form { display: flex; flex-direction: column; gap: 12px; text-align: left; }
-#join-form input {
+#join-form input:not([type="radio"]) { /* 난이도 라디오에는 입력창 모양을 입히지 않는다 */
   width: 100%; padding: 12px 10px; margin-top: 4px; border-radius: 6px;
   border: 1px solid #3a4160; background: var(--panel); color: var(--text);
   font: inherit; font-size: 16px; /* 16px 미만이면 iOS가 포커스 때 화면을 확대한다 */
